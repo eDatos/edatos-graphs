@@ -197,7 +197,8 @@ function LayersOptionCard({
             key !== 'Title' &&
             key !== 'showLegend' &&
             key !== 'showLayerName' &&
-            key !== 'hideStyleName'
+            key !== 'hideStyleName' &&
+            key !== 'hiddenStyles'
         )
       ),
     },

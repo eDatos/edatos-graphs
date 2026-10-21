@@ -534,6 +534,12 @@ function App() {
                           >
                             <WMSMap
                               sources={dataLoader.dataSource?.sources}
+                              setSources={(sources) =>
+                                dataLoader.setDataSource({
+                                  ...dataLoader.dataSource,
+                                  sources,
+                                })
+                              }
                               setMap={setMap}
                             />
                           </Section>

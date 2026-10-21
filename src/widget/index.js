@@ -47,6 +47,7 @@ export default {
               sources={config.sources}
               center={config.center}
               zoom={config.zoom}
+              baseLayer={config.baseLayer}
               baseUrl={config.baseUrl}
             />
           </React.StrictMode>

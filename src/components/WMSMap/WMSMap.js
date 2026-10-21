@@ -8,7 +8,11 @@ function WMSMap(props) {
   return (
     <Row>
       <Col className="py-top-20">
-        <EgraphMapContainer setMap={props.setMap} sources={props.sources} />
+        <EgraphMapContainer
+          setMap={props.setMap}
+          sources={props.sources}
+          setSources={props.setSources}
+        />
       </Col>
     </Row>
   );
