@@ -91,6 +91,13 @@ const SelectionStyle = ({
   const handleStyleChange = (stylesSelected) => {
     let newSelectedLayers = [...selectedLayers];
     layer.StyleSelected = stylesSelected;
+    // Forget the visibility of the styles no longer selected, so they are
+    // visible if they are selected again
+    if (layer.hiddenStyles) {
+      layer.hiddenStyles = layer.hiddenStyles.filter((styleName) =>
+        stylesSelected.some((style) => style.styleName === styleName)
+      );
+    }
     newSelectedLayers[index] = layer;
     if (stylesSelected.length !== 1) {
       layer.hideStyleName = false;
@@ -185,6 +192,16 @@ const SelectionStyle = ({
   );
 };
 
+// Properties of a layer that are not one of its styles
+const NON_STYLE_KEYS = new Set([
+  'Name',
+  'Title',
+  'showLegend',
+  'showLayerName',
+  'hideStyleName',
+  'hiddenStyles',
+]);
+
 function LayersOptionCard({
   title,
   layers,
@@ -196,15 +213,7 @@ function LayersOptionCard({
   const LayerStyles = selectedLayers.flatMap((layer) => [
     {
       [layer.Name]: Object.fromEntries(
-        Object.entries(layer).filter(
-          ([key]) =>
-            key !== 'Name' &&
-            key !== 'Title' &&
-            key !== 'showLegend' &&
-            key !== 'showLayerName' &&
-            key !== 'hideStyleName' &&
-            key !== 'hiddenStyles'
-        )
+        Object.entries(layer).filter(([key]) => !NON_STYLE_KEYS.has(key))
       ),
     },
   ]);
@@ -242,7 +251,7 @@ function LayersOptionCard({
               )
               .sort((a, b) => a.styleTitle.localeCompare(b.styleTitle));
             return (
-              <React.Fragment key={layerIndex}>
+              <React.Fragment key={layer.Name}>
                 {options.length > 0 && (
                   <SelectionStyle
                     options={options}

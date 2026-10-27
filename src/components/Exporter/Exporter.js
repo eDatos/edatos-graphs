@@ -61,7 +61,6 @@ export default function Exporter({
   const [dynamicLoadWidget, setDynamicLoadWidget] = useState(true);
   const [position, setPosition] = useState(() => map?.getCenter());
   const [mapZoom, setMapZoom] = useState(() => map?.getZoom());
-  const [baseLayer, setBaseLayer] = useState(null);
 
   const handleOnChangeDynamicLoadWidget = () => {
     setDynamicLoadWidget(!dynamicLoadWidget);
@@ -110,7 +109,7 @@ export default function Exporter({
       ]),
       center: [position.lat, position.lng],
       zoom: mapZoom,
-      baseLayer: baseLayer ?? undefined,
+      baseLayer: dataSource.baseLayer,
       baseUrl: window.location.href,
     };
   }
@@ -215,20 +214,14 @@ export default function Exporter({
     setMapZoom(map.getZoom());
   }, [map]);
 
-  const onBaseLayerChange = useCallback((e) => {
-    setBaseLayer(e.name);
-  }, []);
-
   useEffect(() => {
     map?.on('move', onMapMove);
     map?.on('zoom', onMapZoom);
-    map?.on('baselayerchange', onBaseLayerChange);
     return () => {
       map?.off('move', onMapMove);
       map?.off('zoom', onMapZoom);
-      map?.off('baselayerchange', onBaseLayerChange);
     };
-  }, [map, onMapMove, onMapZoom, onBaseLayerChange]);
+  }, [map, onMapMove, onMapZoom]);
 
   return (
     <div className={classNames(styles['export-content'])}>

@@ -11,21 +11,45 @@ import Legend from './Legend';
 import { applicationConfig } from '../ApplicationConfig/ApplicationConfig';
 import styles from './WMSMap.module.scss';
 
-const DEFAULT_BASE_LAYER = 'EDATOS';
+// The first one is the default base layer. The url of the EDATOS one comes from
+// the application configuration
+const BASE_LAYERS = [
+  {
+    name: 'EDATOS',
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://www.mapbox.com/feedback/">Mapbox</a>',
+  },
+  {
+    name: 'Positron (Light)',
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  },
+  {
+    name: 'Dark Matter',
+    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  },
+];
+
+const DEFAULT_BASE_LAYER = BASE_LAYERS[0].name;
 
 const isStyleVisible = (layer, style) =>
   !layer.hiddenStyles?.includes(style.styleName);
 
-function OverlayToggleListener({ onToggle }) {
+function LayersControlListener({ onOverlayToggle, onBaseLayerChange }) {
   useMapEvents({
-    overlayadd: (e) => onToggle(e.name, true),
-    overlayremove: (e) => onToggle(e.name, false),
+    overlayadd: (e) => onOverlayToggle(e.name, true),
+    overlayremove: (e) => onOverlayToggle(e.name, false),
+    baselayerchange: (e) => onBaseLayerChange?.(e.name),
   });
   return null;
 }
 
 export default function EgraphMapContainer(props) {
-  const styleMap = { width: '100%', height: '80vh' };
+  const { sources, setSources, baseLayer, setBaseLayer } = props;
+  const styleMap = { width: '100%', height: '80vh' };  
   const [mapboxUrl, setMapBoxUrl] = useState(null);
   const [center, setCenter] = useState(props.center);
   const [zoom, setZoom] = useState(props.zoom);
@@ -57,11 +81,6 @@ export default function EgraphMapContainer(props) {
     return name;
   }, []);
 
-  const isBaseLayerChecked = (name) =>
-    (props.baseLayer ?? DEFAULT_BASE_LAYER) === name;
-
-  const { sources, setSources } = props;
-
   const stackOrder = sources
     .flatMap((source) =>
       source.selectedLayers.flatMap((layer) =>
@@ -74,32 +93,42 @@ export default function EgraphMapContainer(props) {
   // (hiddenStyles), so it is exported to the widget as the default visibility
   const handleOverlayToggle = useCallback(
     (name, visible) => {
-      let changed = false;
+      const toggledLayers = new Map();
       sources.forEach((source) =>
-        source.selectedLayers.forEach((layer) =>
-          selectedStyles(layer)
+        source.selectedLayers.forEach((layer) => {
+          const toggledStyles = selectedStyles(layer)
             .filter(
               (style) =>
                 layerName(layer, style) === name &&
                 isStyleVisible(layer, style) !== visible
             )
-            .forEach((style) => {
-              const hiddenStyles = layer.hiddenStyles ?? [];
-              layer.hiddenStyles = visible
-                ? hiddenStyles.filter((s) => s !== style.styleName)
-                : [...hiddenStyles, style.styleName];
-              changed = true;
-            })
-        )
+            .map((style) => style.styleName);
+          if (toggledStyles.length > 0) {
+            const hiddenStyles = layer.hiddenStyles ?? [];
+            toggledLayers.set(layer, {
+              ...layer,
+              hiddenStyles: visible
+                ? hiddenStyles.filter((s) => !toggledStyles.includes(s))
+                : [...hiddenStyles, ...toggledStyles],
+            });
+          }
+        })
       );
-      if (changed) {
-        setSources?.(
-          sources.map((source) => ({
-            ...source,
-            selectedLayers: [...source.selectedLayers],
-          }))
-        );
+      if (toggledLayers.size === 0) {
+        return;
       }
+      // In the editor the layer options of the source (layers) are the same
+      // objects as the selected ones. Replace them too: the layer selector
+      // compares both lists, and would offer the toggled layer again
+      const replaceToggled = (layers) =>
+        layers?.map((layer) => toggledLayers.get(layer) ?? layer);
+      setSources?.(
+        sources.map((source) => ({
+          ...source,
+          layers: replaceToggled(source.layers),
+          selectedLayers: replaceToggled(source.selectedLayers),
+        }))
+      );
     },
     [sources, setSources, selectedStyles, layerName]
   );
@@ -114,38 +143,24 @@ export default function EgraphMapContainer(props) {
         className={styles['map-border']}
         ref={props.setMap}
       >
-        <OverlayToggleListener onToggle={handleOverlayToggle} />
+        <LayersControlListener
+          onOverlayToggle={handleOverlayToggle}
+          onBaseLayerChange={setBaseLayer}
+        />
         <LayersControl position="topright">
-          {mapboxUrl && (
-            <LayersControl.BaseLayer
-              name="EDATOS"
-              checked={isBaseLayerChecked('EDATOS')}
-            >
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://www.mapbox.com/feedback/">Mapbox</a>'
-                url={mapboxUrl}
-              />
-            </LayersControl.BaseLayer>
+          {BASE_LAYERS.map(
+            ({ name, url = mapboxUrl, attribution }) =>
+              url && (
+                <LayersControl.BaseLayer
+                  key={name}
+                  name={name}
+                  checked={name === (baseLayer ?? DEFAULT_BASE_LAYER)}
+                >
+                  <TileLayer attribution={attribution} url={url} />
+                </LayersControl.BaseLayer>
+              )
           )}
-          <LayersControl.BaseLayer
-            name="Positron (Light)"
-            checked={isBaseLayerChecked('Positron (Light)')}
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-            />
-          </LayersControl.BaseLayer>
-          <LayersControl.BaseLayer
-            name="Dark Matter"
-            checked={isBaseLayerChecked('Dark Matter')}
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-              url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-            />
-          </LayersControl.BaseLayer>
-          {props.sources.map((source) =>
+          {sources.map((source) =>
             source.selectedLayers.map((layer) => {
               return selectedStyles(layer).map((style, index) => (
                 <LayersControl.Overlay
@@ -166,7 +181,7 @@ export default function EgraphMapContainer(props) {
             })
           )}
         </LayersControl>
-        {props.sources.map((source) =>
+        {sources.map((source) =>
           source.selectedLayers.map((layer) => {
             return selectedStyles(layer).map((style) => (
               <React.Fragment key={layerName(layer, style)}>

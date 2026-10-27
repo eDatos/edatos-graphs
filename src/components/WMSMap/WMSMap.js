@@ -12,6 +12,8 @@ function WMSMap(props) {
           setMap={props.setMap}
           sources={props.sources}
           setSources={props.setSources}
+          baseLayer={props.baseLayer}
+          setBaseLayer={props.setBaseLayer}
         />
       </Col>
     </Row>

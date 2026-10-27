@@ -4,8 +4,7 @@ import * as WMS from 'leaflet.wms';
 
 const MySource = WMS.Source.extend({
   showFeatureInfo: function (latlng, info) {
-    var emptyBody = info?.match(/<body>\s*<\/body>/);
-    if (!this._map || !info || (emptyBody && emptyBody.length > 0)) {
+    if (!this._map || !info || /<body>\s*<\/body>/.test(info)) {
       return;
     }
     if (this._map._popup?.isOpen()) {
@@ -13,7 +12,7 @@ const MySource = WMS.Source.extend({
       this._map._popup.setContent(`${info}<br><br>${content}`);
     } else {
       this._map.openPopup(info, latlng, {
-        maxWidth: '1600',
+        maxWidth: 1600,
         keepInView: true,
         autoPan: true,
       });

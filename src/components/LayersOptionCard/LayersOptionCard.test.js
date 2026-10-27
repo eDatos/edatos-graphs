@@ -60,6 +60,24 @@ describe('LayersOptionCard', () => {
     expect(secondServiceLayers[0].showLegend).toBe(true);
   });
 
+  it('forgets the visibility of the styles that are no longer selected', () => {
+    const layer = layerWithStyle('first');
+    const otherStyle = {
+      styleName: 'other-style',
+      styleTitle: 'other style',
+      LegendURL: { url: 'other.png' },
+    };
+    layer[otherStyle.styleName] = otherStyle;
+    layer.StyleSelected = [...layer.StyleSelected, otherStyle];
+    layer.hiddenStyles = ['first-style', 'other-style'];
+    const { getByText } = renderCard([layer]);
+
+    const token = getByText('other style').closest('.rbt-token');
+    fireEvent.click(within(token).getByLabelText('Remove'));
+
+    expect(layer.hiddenStyles).toEqual(['first-style']);
+  });
+
   it('enables the checkboxes of a layer that already has styles selected', () => {
     const layers = [layerWithStyle('first')];
     const { getByLabelText } = renderCard(layers);

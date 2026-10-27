@@ -109,6 +109,7 @@ function App() {
     locale,
     stackDimension,
     dataSource,
+    setDataSource,
     loading,
     hydrateFromSavedProject,
     resetDataLoader,
@@ -302,6 +303,17 @@ function App() {
 
   const chartIndex = charts.findIndex((c) => c === currentChart);
   const [map, setMap] = useState(null);
+
+  // Apply the changes made in the map over the current data source, not over
+  // the one the callback was created with
+  const setMapSources = useCallback(
+    (sources) => setDataSource((prev) => ({ ...prev, sources })),
+    [setDataSource]
+  );
+  const setMapBaseLayer = useCallback(
+    (baseLayer) => setDataSource((prev) => ({ ...prev, baseLayer })),
+    [setDataSource]
+  );
 
   const showWMSMap = useCallback(() => {
     return dataLoader.dataSource?.type === 'wms' && !data;
@@ -534,12 +546,9 @@ function App() {
                           >
                             <WMSMap
                               sources={dataLoader.dataSource?.sources}
-                              setSources={(sources) =>
-                                dataLoader.setDataSource({
-                                  ...dataLoader.dataSource,
-                                  sources,
-                                })
-                              }
+                              setSources={setMapSources}
+                              baseLayer={dataLoader.dataSource?.baseLayer}
+                              setBaseLayer={setMapBaseLayer}
                               setMap={setMap}
                             />
                           </Section>
