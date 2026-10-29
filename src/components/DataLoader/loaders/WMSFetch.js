@@ -46,10 +46,12 @@ export default class WMSFetch extends React.Component {
   };
 
   updateSources(sources) {
-    this.props.setDataSource({
+    // Keep the base layer chosen in the map
+    this.props.setDataSource((dataSource) => ({
       type: this.state.type,
       sources: sources,
-    });
+      baseLayer: dataSource?.baseLayer,
+    }));
   }
 
   handleSubmit = (event) => {
