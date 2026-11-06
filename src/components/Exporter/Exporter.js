@@ -109,6 +109,7 @@ export default function Exporter({
       ]),
       center: [position.lat, position.lng],
       zoom: mapZoom,
+      baseLayer: dataSource.baseLayer,
       baseUrl: window.location.href,
     };
   }

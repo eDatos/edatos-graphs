@@ -1,5 +1,5 @@
 import { Card, Form, Row } from 'react-bootstrap';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -27,7 +27,7 @@ const SelectionLayerCombo = (props) => {
     <DndProvider backend={HTML5Backend}>
       <Form.Group className="mb-2">
         <Typeahead
-          id="selection-layer"
+          id={`selection-layer-${props.index}`}
           labelKey="Title"
           multiple
           onChange={props.onChange}
@@ -70,9 +70,13 @@ const SelectionStyle = ({
   selectedLayers,
   setSelectedLayers,
   index,
+  idPrefix,
   className,
 }) => {
-  const [styleSelected, setStyleSelected] = useState([]);
+  // Read the styles from the layer instead of a local copy: the local state was
+  // tied to the position in the list, so it was mixed up when layers were
+  // removed or reordered
+  const styleSelected = layer.StyleSelected ?? [];
   const { t } = useTranslation(['translation']);
 
   const handleShowLayerNameChange = () => {
@@ -87,12 +91,18 @@ const SelectionStyle = ({
   const handleStyleChange = (stylesSelected) => {
     let newSelectedLayers = [...selectedLayers];
     layer.StyleSelected = stylesSelected;
+    // Forget the visibility of the styles no longer selected, so they are
+    // visible if they are selected again
+    if (layer.hiddenStyles) {
+      layer.hiddenStyles = layer.hiddenStyles.filter((styleName) =>
+        stylesSelected.some((style) => style.styleName === styleName)
+      );
+    }
     newSelectedLayers[index] = layer;
     if (stylesSelected.length !== 1) {
       layer.hideStyleName = false;
     }
     setSelectedLayers(newSelectedLayers);
-    setStyleSelected(stylesSelected);
   };
   return (
     <>
@@ -100,7 +110,7 @@ const SelectionStyle = ({
         {t('global.section.wmslayerselection.style.title')}: {layer.Title}
       </Form.Label>
       <Typeahead
-        id="select-style"
+        id={`${idPrefix}-select-style`}
         labelKey="styleTitle"
         multiple
         onChange={handleStyleChange}
@@ -113,8 +123,10 @@ const SelectionStyle = ({
       </Typeahead>
       <Row className="mt-3">
         <div className="col d-flex align-items-center">
+          {/* The ids must be unique: the input is hidden and the user clicks the
+              label, which targets the first element with its id */}
           <Form.Check
-            id="showLegend"
+            id={`${idPrefix}-showLegend`}
             className="mr-4 custom-control custom-checkbox"
             type="checkbox"
           >
@@ -136,7 +148,7 @@ const SelectionStyle = ({
             </Form.Check.Label>
           </Form.Check>
           <Form.Check
-            id="showLayerName"
+            id={`${idPrefix}-showLayerName`}
             className="mr-4 custom-control custom-checkbox"
             type="checkbox"
           >
@@ -153,7 +165,7 @@ const SelectionStyle = ({
             </Form.Check.Label>
           </Form.Check>
           <Form.Check
-            id="hideStyleName"
+            id={`${idPrefix}-hideStyleName`}
             className="mr-4 custom-control custom-checkbox"
             type="checkbox"
           >
@@ -180,6 +192,16 @@ const SelectionStyle = ({
   );
 };
 
+// Properties of a layer that are not one of its styles
+const NON_STYLE_KEYS = new Set([
+  'Name',
+  'Title',
+  'showLegend',
+  'showLayerName',
+  'hideStyleName',
+  'hiddenStyles',
+]);
+
 function LayersOptionCard({
   title,
   layers,
@@ -191,14 +213,7 @@ function LayersOptionCard({
   const LayerStyles = selectedLayers.flatMap((layer) => [
     {
       [layer.Name]: Object.fromEntries(
-        Object.entries(layer).filter(
-          ([key]) =>
-            key !== 'Name' &&
-            key !== 'Title' &&
-            key !== 'showLegend' &&
-            key !== 'showLayerName' &&
-            key !== 'hideStyleName'
-        )
+        Object.entries(layer).filter(([key]) => !NON_STYLE_KEYS.has(key))
       ),
     },
   ]);
@@ -222,7 +237,7 @@ function LayersOptionCard({
             onChange={setSelectedLayers}
             className="custom-multiselect raw-dropdown"
           />
-          {selectedLayers.map((layer, index) => {
+          {selectedLayers.map((layer, layerIndex) => {
             const options = LayerStyles.filter((o) => o[layer.Name])
               .flatMap((o) => o[layer.Name])
               .reduce(
@@ -236,14 +251,15 @@ function LayersOptionCard({
               )
               .sort((a, b) => a.styleTitle.localeCompare(b.styleTitle));
             return (
-              <React.Fragment key={index}>
+              <React.Fragment key={layer.Name}>
                 {options.length > 0 && (
                   <SelectionStyle
                     options={options}
                     layer={layer}
                     selectedLayers={selectedLayers}
                     setSelectedLayers={setSelectedLayers}
-                    index={index}
+                    index={layerIndex}
+                    idPrefix={`wms-${index}-layer-${layerIndex}`}
                     className="custom-multiselect raw-dropdown"
                   />
                 )}
