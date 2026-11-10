@@ -1,0 +1,3 @@
+- [Columnas fuera del mapping en el widget](patron-columnas-fuera-del-mapping-widget.md) — el Exporter solo exporta columnas mapeadas; lo que lea otra columna falla en el widget
+- [Pruebas que pasan en develop](patron-pruebas-que-pasan-en-develop.md) — pruebas del Exporter sin la prop de App.js que activaba lo antiguo
+- [Deudas previas conocidas](deudas-previas-conocidas.md) — fallos ya en develop (keys, fechas en título, pruebas rotas)

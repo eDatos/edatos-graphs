@@ -63,15 +63,29 @@ export const format = (data, patternFormat, locale, type, decimals) => {
   }
 };
 
+// A ${column} reference in the title; the column name is captured without the
+// surrounding spaces
+const TITLE_VARIABLE = /\$\{\s*([^}]+?)\s*\}/g;
+
 export const parseTitle = (title, datachart) => {
   if (!title) {
     return title;
   }
   const lastRow = datachart?.[datachart.length - 1];
-  return title.replace(/\$\{\s*([^}]+?)\s*\}/g, (match, columnName) => {
+  return title.replace(TITLE_VARIABLE, (match, columnName) => {
     const value = lastRow?.[columnName];
     return value === undefined ? match : parseObject(value);
   });
+};
+
+// Columns referenced by the ${column} variables of the title, without repeats
+export const titleColumns = (title) => {
+  if (!title) {
+    return [];
+  }
+  return [
+    ...new Set(Array.from(title.matchAll(TITLE_VARIABLE), (match) => match[1])),
+  ];
 };
 
 export const diff = (a, b, type) => {
