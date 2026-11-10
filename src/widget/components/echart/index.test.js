@@ -2,11 +2,16 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import EDatosGraph from './index';
 
-// ECharts does not run on jsdom: the chart is rendered as its title
+// ECharts does not run on jsdom: the chart is rendered as its title, with the
+// renderer it is given
 jest.mock('echarts-for-react', () => {
   const { createElement } = require('react');
-  return ({ option }) =>
-    createElement('div', { 'data-testid': 'title' }, option?.title?.text);
+  return ({ option, opts }) =>
+    createElement(
+      'div',
+      { 'data-testid': 'chart', 'data-renderer': opts?.renderer },
+      option?.title?.text
+    );
 });
 jest.mock('echarts', () => ({ registerLocale: () => {} }));
 // d3 7 is published only as ESM, which Jest does not transform here: the CSV
@@ -29,7 +34,7 @@ jest.mock('../../../charts', () => {
 
 const props = {
   chartIndex: 0,
-  visualOptions: { title: `Datos de \${Periodo}`, renderer: 'canvas' },
+  visualOptions: { title: `Datos de \${Periodo}`, render: 'svg' },
   mapping: {},
   dataTypes: { Periodo: 'string', Valor: 'number' },
   locale: 'es',
@@ -75,4 +80,22 @@ describe('EDatosGraph title', () => {
       expect.anything()
     );
   });
+});
+
+describe('EDatosGraph renderer', () => {
+  it.each(['svg', 'canvas'])(
+    'draws with the %s renderer chosen in the editor',
+    async (renderer) => {
+      const { findByText } = render(
+        <EDatosGraph
+          {...props}
+          visualOptions={{ ...props.visualOptions, render: renderer }}
+          source={{ type: 'paste' }}
+          data={[{ Periodo: '2025', Valor: '1' }]}
+        />
+      );
+      const chart = await findByText('Datos de 2025');
+      expect(chart).toHaveAttribute('data-renderer', renderer);
+    }
+  );
 });

@@ -116,7 +116,7 @@ const EDatosGraph = (props) => {
     <ReactECharts
       ref={domRef}
       option={options}
-      opts={{ renderer: props.visualOptions.renderer, locale: props.locale }}
+      opts={{ renderer: props.visualOptions.render, locale: props.locale }}
     />
   );
 };
