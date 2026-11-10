@@ -54,7 +54,8 @@ export default function Exporter({
     [exportProject]
   );
 
-  const [exportFormats, setExportFormats] = useState(['edatosgraphs']);
+  // Filled by the effect below with the formats of the chart or map
+  const [exportFormats, setExportFormats] = useState([]);
   const [currentFormat, setCurrentFormat] = useState(null);
   const [currentFile, setCurrentFile] = useState('viz');
   const [dynamicLoadWidget, setDynamicLoadWidget] = useState(true);
@@ -255,7 +256,7 @@ export default function Exporter({
                 <Dropdown.Item
                   className="d-flex align-items-center"
                   as="button"
-                  key={d.value}
+                  key={d.format}
                   onClick={() => {
                     setCurrentFormat(d);
                   }}
