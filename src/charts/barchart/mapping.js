@@ -1,12 +1,6 @@
 import * as d3 from 'd3';
 import { getDimensionAggregator } from '@rawgraphs/rawgraphs-core';
-import {
-  diff,
-  format,
-  formatNumber,
-  parseObject,
-  parseTitle,
-} from '../utils/parseUtils';
+import { diff, format, formatNumber, parseObject } from '../utils/parseUtils';
 import {
   AXIS_LABELS_DECIMALS,
   barsSizeLabelsDecimals,
@@ -270,7 +264,7 @@ export const getChartOptions = function (
       show: true,
     },
     title: {
-      text: parseTitle(visualOptions.title, datachart),
+      text: visualOptions.title,
       left: 10,
       top: 10,
     },

@@ -28,7 +28,7 @@ beforeAll(() => {
 
 // Renders the Exporter, chooses the widget format and returns the configuration
 // that the fragment passes to EdatosGraphs.widgets.egraph.render
-function exportWidget(dataSource) {
+function exportWidget(dataSource, chartTitle = title) {
   const { getByText, container } = render(
     <Exporter
       userData={userData}
@@ -38,7 +38,7 @@ function exportWidget(dataSource) {
       dataSource={dataSource}
       chartIndex={0}
       mapping={mapping}
-      visualOptions={{ title, render: 'canvas' }}
+      visualOptions={{ title: chartTitle, render: 'canvas' }}
       dataTypes={dataTypes}
       dimensions={[]}
       locale="es"
@@ -66,6 +66,15 @@ describe('Exporter widget', () => {
     expect(config.data).toEqual([
       { Periodo: '2024', Isla: 'Tenerife', Valor: '1' },
       { Periodo: '2025', Isla: 'Tenerife', Valor: '2' },
+    ]);
+  });
+
+  it('ignores the variables of the title that are not columns', () => {
+    const config = exportWidget({ type: 'paste' }, `Datos de \${Año}`);
+    expect(Object.keys(config.dataTypes).sort()).toEqual(['Isla', 'Valor']);
+    expect(config.data).toEqual([
+      { Isla: 'Tenerife', Valor: '1' },
+      { Isla: 'Tenerife', Valor: '2' },
     ]);
   });
 

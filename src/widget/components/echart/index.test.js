@@ -17,20 +17,18 @@ jest.mock('echarts', () => ({ registerLocale: () => {} }));
 // d3 7 is published only as ESM, which Jest does not transform here: the CSV
 // parser of the widget gets dsvFormat from d3-dsv 1, which has the same API
 jest.mock('d3', () => ({ dsvFormat: jest.requireActual('d3-dsv').dsvFormat }));
-// Resolves the title as the mapping of every chart does
-jest.mock('../../../charts', () => {
-  const { parseTitle } = require('../../../charts/utils/parseUtils');
-  return {
-    __esModule: true,
-    default: [
-      {
-        getChartOptions: (visualOptions, datachart) => ({
-          title: { text: parseTitle(visualOptions.title, datachart) },
-        }),
-      },
-    ],
-  };
-});
+// The real charts need the whole d3, so they are replaced by one that shows the
+// title it is given: the widget resolves the variables before calling it
+jest.mock('../../../charts', () => ({
+  __esModule: true,
+  default: [
+    {
+      getChartOptions: (visualOptions) => ({
+        title: { text: visualOptions.title },
+      }),
+    },
+  ],
+}));
 
 const props = {
   chartIndex: 0,
@@ -79,6 +77,24 @@ describe('EDatosGraph title', () => {
       'https://example.org/datos.csv',
       expect.anything()
     );
+  });
+
+  it('writes a date as it is written in its column', async () => {
+    const { findByText } = render(
+      <EDatosGraph
+        {...props}
+        dataTypes={{
+          Periodo: { type: 'date', dateFormat: 'YYYY-MM' },
+          Valor: 'number',
+        }}
+        source={{ type: 'paste' }}
+        data={[
+          { Periodo: '2024-12', Valor: '1' },
+          { Periodo: '2025-01', Valor: '2' },
+        ]}
+      />
+    );
+    expect(await findByText('Datos de 2025-01')).toBeInTheDocument();
   });
 });
 

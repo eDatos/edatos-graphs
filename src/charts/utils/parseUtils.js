@@ -1,7 +1,7 @@
 import moment from 'moment';
 import 'moment/locale/es';
 import 'moment/locale/ca';
-import { dateParsersPatterns } from '../../constants';
+import { dateParsersPatterns, ISO_WEEK_DATA_FORMAT } from '../../constants';
 
 export const parseObject = (data) => {
   return data instanceof Date ? data.toJSON() : data;
@@ -67,14 +67,45 @@ export const format = (data, patternFormat, locale, type, decimals) => {
 // surrounding spaces
 const TITLE_VARIABLE = /\$\{\s*([^}]+?)\s*\}/g;
 
-export const parseTitle = (title, datachart) => {
+// moment pattern for each date format of a column that is not already one.
+// YYYY-MMM is ours (%Y-M%m, as in 2025-M01), and an ISO week belongs to its ISO
+// year, which is not always the year of its Monday (2026-W01 starts on
+// 2025-12-29)
+const TITLE_DATE_PATTERNS = {
+  'DD Month YYYY': 'DD MMMM YYYY',
+  'YYYY-MM-DDTHH:mm:ss': 'YYYY-MM-DD[T]HH:mm:ss',
+  'YYYY-MMM': 'YYYY-[M]MM',
+  [ISO_WEEK_DATA_FORMAT]: dateParsersPatterns.isoweek,
+};
+
+// Writes a date of the title as its column writes it. The parser reads dates in
+// local time, so they are written in local time too: in UTC (toJSON) each
+// viewer of a widget would see the day of their own time zone
+const formatTitleDate = (date, dataType, locale) => {
+  const dateFormat = dataType?.dateFormat;
+  const pattern = TITLE_DATE_PATTERNS[dateFormat] ?? dateFormat ?? 'YYYY-MM-DD';
+  const localDate = moment(date);
+  if (locale) {
+    localDate.locale(locale);
+  }
+  return localDate.format(pattern);
+};
+
+// Replaces each ${column} of the title with the value of that column in the
+// last row, or keeps it if there is no such value
+export const parseTitle = (title, datachart, dataTypes, locale) => {
   if (!title) {
     return title;
   }
   const lastRow = datachart?.[datachart.length - 1];
   return title.replace(TITLE_VARIABLE, (match, columnName) => {
     const value = lastRow?.[columnName];
-    return value === undefined ? match : parseObject(value);
+    if (value === undefined) {
+      return match;
+    }
+    return value instanceof Date
+      ? formatTitleDate(value, dataTypes?.[columnName], locale)
+      : parseObject(value);
   });
 };
 

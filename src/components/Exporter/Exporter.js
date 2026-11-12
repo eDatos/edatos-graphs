@@ -151,9 +151,9 @@ export default function Exporter({
       decimalsSeparator: decimalsSeparator,
       thousandsSeparator: thousandsSeparator,
       source: dataSource,
-      // The title keeps its ${column} variables: the mapping of each chart
-      // resolves them with the data the widget loads, so a dynamic widget shows
-      // the value of its latest data and not the one at export time
+      // The title keeps its ${column} variables: the widget resolves them with
+      // the data it loads, so a dynamic widget shows the value of its latest
+      // data and not the one at export time
       visualOptions: visualOptions,
       mapping: mapping,
       dataTypes: getFilteredDataTypes(),

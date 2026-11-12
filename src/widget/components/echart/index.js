@@ -15,6 +15,7 @@ import {
   sexPalette,
 } from '../../../constants';
 import { customParseDataSet as parseDataset } from '../../../hooks/customParseDataSet';
+import { parseTitle } from '../../../charts/utils/parseUtils';
 
 //add custom date formats
 dateFormats['YYYY-MMM'] = '%Y-M%m';
@@ -61,7 +62,17 @@ const EDatosGraph = (props) => {
         dateLocale: get(localeList, props.locale),
       });
       return chart.getChartOptions(
-        props.visualOptions,
+        {
+          ...props.visualOptions,
+          // The ${column} variables are resolved with the data the widget has,
+          // so a dynamic widget shows the value of its latest data
+          title: parseTitle(
+            props.visualOptions.title,
+            parsedDataset.dataset,
+            props.dataTypes,
+            props.locale
+          ),
+        },
         parsedDataset.dataset,
         props.mapping,
         props.dataTypes,

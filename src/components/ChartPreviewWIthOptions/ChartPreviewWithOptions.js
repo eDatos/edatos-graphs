@@ -35,6 +35,7 @@ const ChartPreviewWithOptions = ({
         <ChartPreview
           chart={chart}
           dataset={dataset}
+          dataTypes={dataTypes}
           mapping={mapping}
           visualOptions={visualOptions}
           error={error}
