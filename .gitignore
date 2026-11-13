@@ -30,3 +30,6 @@ yarn-error.log*
 .yarnrc.yml
 
 /public/widget/
+
+# Ajustes de Claude Code propios de cada máquina
+/.claude/settings.local.json

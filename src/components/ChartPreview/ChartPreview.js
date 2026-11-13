@@ -7,10 +7,12 @@ import LangES from './i18n/LangES';
 import LangESCa from './i18n/LangES-ca';
 import { useTranslation } from 'react-i18next';
 import styles from './ChartPreview.module.scss';
+import { parseTitle } from '../../charts/utils/parseUtils';
 
 const ChartPreview = ({
   chart,
   dataset: data,
+  dataTypes,
   mapping,
   visualOptions,
   error,
@@ -112,7 +114,17 @@ const ChartPreview = ({
       const chartOptions =
         error === null
           ? chart.getChartOptions(
-              vizOptionsDebounced,
+              {
+                ...vizOptionsDebounced,
+                // The ${column} variables are resolved here and in the widget,
+                // where the types of the columns are known
+                title: parseTitle(
+                  vizOptionsDebounced.title,
+                  data,
+                  dataTypes,
+                  i18n.language
+                ),
+              },
               data,
               mapping,
               chart.dataTypes,
@@ -148,6 +160,7 @@ const ChartPreview = ({
     vizOptionsDebounced,
     chart,
     data,
+    dataTypes,
     error,
     i18n.language,
     mapping,

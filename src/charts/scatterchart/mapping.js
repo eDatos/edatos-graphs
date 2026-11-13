@@ -1,5 +1,5 @@
 import _ from 'lodash';
-import { format, parseObjectToValue, parseTitle } from '../utils/parseUtils';
+import { format, parseObjectToValue } from '../utils/parseUtils';
 import {
   AXIS_LABELS_DECIMALS,
   grid,
@@ -121,7 +121,7 @@ export const getChartOptions = function (
       show: true,
     },
     title: {
-      text: parseTitle(visualOptions.title, datachart),
+      text: visualOptions.title,
       left: 10,
       top: 10,
     },
