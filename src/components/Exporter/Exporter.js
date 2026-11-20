@@ -6,7 +6,7 @@ import { CopyToClipboardButton } from '../CopyToClipboardButton';
 import { t } from 'i18next';
 import styles from '../DataLoader/DataLoader.module.scss';
 import classNames from 'classnames';
-import { parseTitle } from '../../charts/utils/parseUtils';
+import { titleColumns } from '../../charts/utils/parseUtils';
 
 function downloadBlob(url, filename) {
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -22,7 +22,6 @@ export default function Exporter({
   rawViz,
   exportProject,
   userData,
-  dataset,
   dataSource,
   chartIndex,
   mapping,
@@ -55,7 +54,8 @@ export default function Exporter({
     [exportProject]
   );
 
-  const [exportFormats, setExportFormats] = useState(['edatosgraphs']);
+  // Filled by the effect below with the formats of the chart or map
+  const [exportFormats, setExportFormats] = useState([]);
   const [currentFormat, setCurrentFormat] = useState(null);
   const [currentFile, setCurrentFile] = useState('viz');
   const [dynamicLoadWidget, setDynamicLoadWidget] = useState(true);
@@ -115,10 +115,16 @@ export default function Exporter({
   }
 
   function getEGraphWidgetProps(generatedUUID) {
-    const dataMappings = Object.keys(mapping)
-      .map((key) => mapping[key].value)
-      .flat(1)
-      .filter(Boolean);
+    // The columns referenced by the ${column} variables of the title are
+    // exported even if they are not mapped: the widget needs them to resolve
+    // the title with the data it loads
+    const dataMappings = [
+      ...Object.keys(mapping)
+        .map((key) => mapping[key].value)
+        .flat(1)
+        .filter(Boolean),
+      ...titleColumns(visualOptions.title),
+    ];
 
     function getFilteredUserData() {
       return userData.map((entry) =>
@@ -145,12 +151,10 @@ export default function Exporter({
       decimalsSeparator: decimalsSeparator,
       thousandsSeparator: thousandsSeparator,
       source: dataSource,
-      // Resolve the ${column} variables of the title against the current data,
-      // so the exported widget shows the value instead of the variable reference
-      visualOptions: {
-        ...visualOptions,
-        title: parseTitle(visualOptions.title, dataset),
-      },
+      // The title keeps its ${column} variables: the widget resolves them with
+      // the data it loads, so a dynamic widget shows the value of its latest
+      // data and not the one at export time
+      visualOptions: visualOptions,
       mapping: mapping,
       dataTypes: getFilteredDataTypes(),
       dimensions: dimensions,
@@ -252,7 +256,7 @@ export default function Exporter({
                 <Dropdown.Item
                   className="d-flex align-items-center"
                   as="button"
-                  key={d.value}
+                  key={d.format}
                   onClick={() => {
                     setCurrentFormat(d);
                   }}
