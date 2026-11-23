@@ -9,7 +9,7 @@
 *Se deberá realizar primero la actualización de la versión 1.0.0 a la 2.0.0 y luego desde la 2.0.0 a la 3.0.0*
 
 
-## 1.18.0 a 1.18.1-SNAPSHOT
+## 1.18.0 a 1.19.0
 * Los widgets de gráficos, también los ya publicados, se dibujan con el modo de «Visualización» elegido en el editor (SVG o canvas). Hasta ahora se dibujaban siempre en canvas. Como el valor por defecto es SVG, la mayoría pasan a SVG sin volver a exportarlos, y en ellos el botón «Guardar como imagen» descarga un SVG en lugar de un PNG. Conviene avisar a quien tenga widgets publicados en webs de terceros.
 * Los widgets exportados desde esta versión resuelven las variables `${columna}` del título con los datos que cargan: con carga dinámica, el título muestra el valor de los datos más recientes. Los widgets publicados antes mantienen el título que se resolvió al exportarlos hasta que se vuelvan a exportar.
 
